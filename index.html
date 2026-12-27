@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border:1px solid #cfdbe8;padding:8px 10px;text-align:right;vertical-align:top;white-space:pre-wrap;word-break:break-word}
 th{width:150px;background:#eaf1f8;color:#1c1cc4}
 header{text-align:center;margin-bottom:12px}header img{width:120px;border-radius:50%;background:#fff}header h1{font-size:20px;margin:4px 0;color:#1c1cc4}
+.sum th{width:auto}.sum td,.sum th{padding:5px 6px;font-size:12px}
 </style></head><body><main id="app"></main><div id="sheet"></div>
 <script>
 // آدرس Web app خود را اینجا بگذارید (با /exec تمام می‌شود)
@@ -42,7 +43,9 @@ let h='<section><h2>مشخصات</h2>'+INFO.map(x=>field(x,'input')).join('');
 for(const k in SELECT)h+='<label>'+k+'<select id="f'+(n++)+'"><option value="">انتخاب کنید</option>'+SELECT[k].map(o=>'<option>'+o+'</option>').join('')+'</select></label>';
 h+='</section>';
 SECTIONS.forEach(s=>{h+='<section><h2>'+s[0]+'</h2>'+(s[2]?'<p>'+s[2]+'</p>':'')+s[1].map(q=>field(q,q==='انجام'||q==='ارزش'?'input':'textarea')).join('')+'</section>'});
-app.innerHTML='<header><img src="'+LOGO+'" alt="لوگو"><p>قصد و مقصود: تجلی ارزش‌ها با کاربرد متد بنیان</p><h1>فرم هفتگی</h1></header>'+h+'<button id="go">ثبت و دانلود PDF</button><button id="share" hidden style="margin-top:8px;background:#128c4a">اشتراک‌گذاری PDF</button><p id="msg" role="status"></p>';
+app.innerHTML='<header><img src="'+LOGO+'" alt="لوگو"><p>قصد و مقصود: تجلی ارزش‌ها با کاربرد متد بنیان</p><h1>فرم هفتگی</h1></header>'+h+'<label><input type="checkbox" id="hist" checked style="width:auto"> درج خلاصهٔ هفته‌های قبل در PDF</label><button id="go">ثبت و دانلود PDF</button><button id="share" hidden style="margin-top:8px;background:#128c4a">اشتراک‌گذاری PDF</button><p id="msg" role="status"></p>';
+const done=app.querySelector('[data-k="انجام"]');
+done.inputMode='numeric';done.placeholder='درصد انجام (۰ تا ۱۰۰)';
 // مشخصات ثابت روی همین دستگاه ذخیره می‌شود
 [0,1,2].forEach(i=>{const el=document.getElementById('f'+i),k='info'+i;
  try{el.value=localStorage.getItem(k)||''}catch(e){}
@@ -68,6 +71,18 @@ function loadDraft(keep){
 }
 loadDraft(true);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+// خلاصهٔ هفته‌های قبل از پیش‌نویس‌های همین گوشی
+function history(month,week){
+ let rows='';
+ for(const m of SELECT['ماه'])for(const w of SELECT['هفته']){
+  if(m===month&&w===week)return rows?'<div class="blk"><h3>خلاصهٔ هفته‌های قبل</h3><table class="sum"><tr><th>هفته</th><th>ارزش</th><th>اقدام عملی</th><th>انجام</th><th>تأثیرگذاری</th></tr>'+rows+'</table></div>':'';
+  let d=null;try{d=JSON.parse(localStorage.getItem('draft|'+m+'|'+w))}catch(e){}
+  if(!d)continue;
+  const c=[3,4,5,8].map(i=>String(d[i]||'').trim());
+  if(c.some(Boolean))rows+='<tr><td>'+w+' '+m+'</td>'+c.map(x=>'<td>'+(esc(x.length>80?x.slice(0,80)+'…':x)||'—')+'</td>').join('')+'</tr>';
+ }
+ return '';
+}
 let saved='',file;
 // شناسهٔ تصادفی این گوشی: هر ردیف فقط از همان گوشی به‌روز می‌شود
 let device='';try{device=localStorage.getItem('device')||''}catch(e){}
@@ -95,6 +110,7 @@ go.onclick=async()=>{
   let i=5;
   let out='<div class="blk head"><img src="'+LOGO+'" alt=""><div><h1>گزارش هفته '+week+' – '+month+' ماه</h1><div>قصد و مقصود: تجلی ارزش‌ها با کاربرد متد بنیان</div><div class="meta">'+esc(name)+' | پیمان: '+esc(peyman)+' | گروه: '+esc(group)+'</div></div></div>';
   SECTIONS.forEach(s=>{out+='<div class="blk"><h3>'+s[0]+'</h3><table>'+s[1].map(q=>'<tr><th>'+q+'</th><td>'+(esc(v[i++])||'—')+'</td></tr>').join('')+'</table></div>'});
+  if(hist.checked)out+=history(month,week);
   sheet.innerHTML=out+'<div class="blk"><h3>تمایزهای متد بنیان</h3><div class="meta">'+NOTE+'</div></div>';
   await document.fonts.load('400 14px Vazirmatn');await document.fonts.load('700 14px Vazirmatn');
   await sheet.querySelector('img').decode();
