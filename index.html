@@ -54,12 +54,31 @@ new Intl.DateTimeFormat('en-US-u-ca-persian',{month:'numeric',day:'numeric',time
  .formatToParts(new Date()).forEach(p=>part[p.type]=+p.value);
 document.getElementById('f3').value={10:'دی',11:'بهمن',12:'اسفند'}[part.month]||'';
 document.getElementById('f4').value=SELECT['هفته'][Math.min(3,Math.floor((part.day-1)/7))];
+// پیش‌نویس هر ماه و هفته جداگانه روی گوشی ذخیره می‌شود
+const el=i=>document.getElementById('f'+i);
+const grow=t=>{if(t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}};
+const draftKey=()=>'draft|'+el(3).value+'|'+el(4).value;
+const body=()=>[...Array(n-5)].map((_,i)=>el(i+5));
+let current=draftKey();
+function saveDraft(){try{localStorage.setItem(current,JSON.stringify(body().map(x=>x.value)))}catch(e){}}
+function loadDraft(keep){
+ let d=null;try{d=JSON.parse(localStorage.getItem(current))}catch(e){}
+ if(!d&&keep){saveDraft();return}
+ body().forEach((x,i)=>{x.value=d?d[i]||'':'';grow(x)});
+}
+loadDraft(true);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let saved='',file;
+// شناسهٔ تصادفی این گوشی: هر ردیف فقط از همان گوشی به‌روز می‌شود
+let device='';try{device=localStorage.getItem('device')||''}catch(e){}
+if(!device){device='d'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('device',device)}catch(e){}}
 app.oninput=e=>{
  share.hidden=true;
- const t=e.target; // کادر متن هم‌اندازهٔ نوشته بزرگ می‌شود
- if(t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+ const t=e.target;
+ if(t.id==='f3'||t.id==='f4'){
+  const noMonth=current.startsWith('draft||');
+  current=draftKey();loadDraft(noMonth);
+ }else{grow(t);saveDraft()}
 };
 share.onclick=async()=>{
  const manual='اشتراک مستقیم اینجا ممکن نیست. در گروه واتساپ، پیوست ← سند را بزنید و PDF دانلودشده را انتخاب کنید.';
@@ -95,7 +114,7 @@ go.onclick=async()=>{
   const key=JSON.stringify(v);
   if(key!==saved){
    try{
-    const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:key});
+    const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(v.concat(device))});
     if(!(await r.json()).ok)throw 0;
     saved=key;msg.textContent='ثبت شد و PDF دانلود شد.';
    }catch(e){msg.textContent='PDF دانلود شد ولی پاسخ ثبت نشد. دوباره بزنید.'}
