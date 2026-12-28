@@ -20,7 +20,7 @@ button{background:#1c1cc4;color:#fff;font-weight:700;padding:12px}
 .meta{font-size:13px}
 .blk h3{margin:6px 0;font-size:16px;color:#1c1cc4;border-bottom:2px solid #8fb4d9}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border:1px solid #cfdbe8;padding:8px 10px;text-align:right;vertical-align:top;white-space:pre-wrap;word-break:break-word}
+th,td{border:1px solid #cfdbe8;padding:8px 10px;text-align:right;vertical-align:top}
 th{width:150px;background:#eaf1f8;color:#1c1cc4}
 header{text-align:center;margin-bottom:12px}header img{width:120px;border-radius:50%;background:#fff}header h1{font-size:20px;margin:4px 0;color:#1c1cc4}
 .sum th{width:auto}.sum td,.sum th{padding:5px 6px;font-size:12px}
@@ -109,7 +109,7 @@ go.onclick=async()=>{
  try{
   let i=5;
   let out='<div class="blk head"><img src="'+LOGO+'" alt=""><div><h1>گزارش هفته '+week+' – '+month+' ماه</h1><div>قصد و مقصود: تجلی ارزش‌ها با کاربرد متد بنیان</div><div class="meta">'+esc(name)+' | پیمان: '+esc(peyman)+' | گروه: '+esc(group)+'</div></div></div>';
-  SECTIONS.forEach(s=>{out+='<div class="blk"><h3>'+s[0]+'</h3><table>'+s[1].map(q=>'<tr><th>'+q+'</th><td>'+(esc(v[i++])||'—')+'</td></tr>').join('')+'</table></div>'});
+  SECTIONS.forEach(s=>{out+='<div class="blk"><h3>'+s[0]+'</h3><table>'+s[1].map(q=>'<tr><th>'+q+'</th><td>'+(esc(v[i++]).replace(/\n/g,'<br>')||'—')+'</td></tr>').join('')+'</table></div>'});
   if(hist.checked)out+=history(month,week);
   sheet.innerHTML=out+'<div class="blk"><h3>تمایزهای متد بنیان</h3><div class="meta">'+NOTE+'</div></div>';
   await document.fonts.load('400 14px Vazirmatn');await document.fonts.load('700 14px Vazirmatn');
@@ -137,7 +137,5 @@ go.onclick=async()=>{
   }
  }catch(e){msg.textContent='ساخت PDF انجام نشد. اینترنت را بررسی و دوباره تلاش کنید.'}
  go.disabled=false;
-
-
 };
 </script></body></html>
